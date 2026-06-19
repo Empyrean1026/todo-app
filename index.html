@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的待办事项</title>
+
+  <!--
+    ============================================
+    CSS 样式部分 — 让页面变得好看
+    ============================================
+  -->
+  <style>
+    /* ── 全局重置 ── */
+    /* 把所有元素的内外边距清零，边框盒模型让宽高计算更直观 */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* ── body：让内容居中 ── */
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f0f2f5;          /* 浅灰色背景 */
+      min-height: 100vh;             /* 至少占满一屏高度 */
+      display: flex;                 /* 弹性盒布局 */
+      justify-content: center;       /* 水平居中 */
+      padding: 60px 20px;
+    }
+
+    /* ── 卡片容器 ── */
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: #fff;              /* 白色卡片背景 */
+      border-radius: 16px;           /* 圆角 */
+      padding: 32px 28px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08); /* 阴影 */
+    }
+
+    /* ── 标题 ── */
+    h1 {
+      font-size: 26px;
+      color: #1a1a1a;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    /* ── 输入区域 ── */
+    .input-area {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .input-area input {
+      flex: 1;                      /* 自动填满剩余宽度 */
+      padding: 12px 16px;
+      border: 2px solid #e8e8e8;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;                /* 去掉默认的聚焦框 */
+      transition: border-color 0.2s;
+    }
+
+    .input-area input:focus {
+      border-color: #4a90d9;        /* 聚焦时变蓝色 */
+    }
+
+    .input-area button {
+      padding: 0 20px;
+      background: #4a90d9;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;              /* 鼠标变成手指 */
+      transition: background 0.2s;
+    }
+
+    .input-area button:hover {
+      background: #357abd;          /* 悬停时颜色加深 */
+    }
+
+    /* ── 统计与操作栏 ── */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: #888;
+    }
+
+    #clear-btn {
+      background: none;
+      border: none;
+      color: #999;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    #clear-btn:hover {
+      color: #e74c3c;
+      background: #fef0ef;
+    }
+
+    /* ── 过滤器按钮 ── */
+    .filters {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .filters button {
+      background: none;
+      border: none;
+      padding: 6px 14px;
+      font-size: 13px;
+      color: #666;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filters button:hover {
+      background: #f5f5f5;
+    }
+
+    .filters button.active {
+      background: #4a90d9;
+      color: #fff;
+    }
+
+    /* ── 待办列表 ── */
+    .todo-list {
+      list-style: none;             /* 去掉默认的项目符号 */
+    }
+
+    /* ── 每个待办项 ── */
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      animation: fadeIn 0.2s ease;  /* 出现时有淡入动画 */
+    }
+
+    /* 最后一项不要下边框 */
+    .todo-item:last-child {
+      border-bottom: none;
+    }
+
+    /* 淡入动画 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── 复选框（圆形） ── */
+    .todo-item .check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      cursor: pointer;
+      flex-shrink: 0;              /* 防止被压缩 */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .todo-item .check:hover {
+      border-color: #4a90d9;
+    }
+
+    /* 勾选状态 */
+    .todo-item .check.done {
+      background: #4a90d9;
+      border-color: #4a90d9;
+    }
+
+    .todo-item .check.done::after {
+      content: "✓";
+      color: #fff;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    /* ── 任务文字 ── */
+    .todo-item .text {
+      flex: 1;
+      font-size: 15px;
+      color: #333;
+      word-break: break-word;      /* 长单词自动换行 */
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    /* 已完成的任务 — 划线 + 灰色 */
+    .todo-item .text.done {
+      color: #bbb;
+      text-decoration: line-through;
+    }
+
+    /* ── 编辑输入框 ── */
+    .todo-item .edit-input {
+      flex: 1;
+      padding: 4px 8px;
+      border: 2px solid #4a90d9;
+      border-radius: 4px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    /* ── 删除按钮 ── */
+    .todo-item .delete {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .todo-item .delete:hover {
+      color: #e74c3c;
+      background: #fef0ef;
+    }
+
+    /* ── 空状态 ── */
+    .empty-state {
+      text-align: center;
+      padding: 50px 0 30px;
+      color: #bbb;
+      font-size: 14px;
+    }
+
+    .empty-state .icon {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    /* ── 响应式：小屏适配 ── */
+    @media (max-width: 480px) {
+      .container { padding: 20px 16px; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>📝 待办事项</h1>
+
+    <!-- 输入区域 -->
+    <div class="input-area">
+      <input type="text" id="input" placeholder="输入新任务，按回车添加..." autofocus />
+      <button id="add-btn">添加</button>
+    </div>
+
+    <!-- 统计 + 清除按钮 -->
+    <div class="toolbar">
+      <span id="count">0 项未完成</span>
+      <button id="clear-btn">清除已完成</button>
+    </div>
+
+    <!-- 过滤器 -->
+    <div class="filters">
+      <button class="active" data-filter="all">全部</button>
+      <button data-filter="active">未完成</button>
+      <button data-filter="completed">已完成</button>
+    </div>
+
+    <!-- 列表容器 -->
+    <ul class="todo-list" id="list"></ul>
+
+    <!-- 空状态提示 -->
+    <div class="empty-state" id="empty" style="display:none;">
+      <span class="icon">📋</span>
+      <div id="empty-text">还没有任务，添加一条吧</div>
+    </div>
+  </div>
+
+  <!--
+    ============================================
+    JavaScript 部分 — 让页面"活"起来
+    ============================================
+
+    整个程序的核心是一个数据数组 todos，所有操作都是：
+      1. 修改这个数组
+      2. 重新渲染页面
+      3. 保存到 localStorage
+  -->
+  <script>
+    // ==========================================
+    //  第 1 步：准备数据
+    // ==========================================
+
+    // todos 数组存所有任务。每个任务是一个对象：
+    //   { id: "xxx", text: "内容", done: false }
+    //
+    // localStorage 是浏览器自带的"小数据库"，关了页面数据还在。
+    // getItem 读取，没有数据就返回空数组 []。
+    let todos = JSON.parse(localStorage.getItem("todo-app")) || [];
+
+    // 当前选中的过滤器：all / active / completed
+    let filter = "all";
+
+
+    // ==========================================
+    //  第 2 步：找到页面上的元素
+    // ==========================================
+
+    // document.getElementById 通过 id 找到 HTML 元素
+    const input   = document.getElementById("input");     // 输入框
+    const addBtn  = document.getElementById("add-btn");   // 添加按钮
+    const list    = document.getElementById("list");       // 任务列表（ul）
+    const empty   = document.getElementById("empty");      // 空状态提示
+    const emptyText = document.getElementById("empty-text");
+    const countEl = document.getElementById("count");      // 统计文字
+    const clearBtn = document.getElementById("clear-btn"); // 清除按钮
+    const filterBtns = document.querySelectorAll(".filters button"); // 所有过滤按钮
+
+
+    // ==========================================
+    //  第 3 步：保存数据到 localStorage
+    // ==========================================
+
+    // localStorage 只能存字符串，JSON.stringify 把数组变成字符串
+    function save() {
+      localStorage.setItem("todo-app", JSON.stringify(todos));
+    }
+
+
+    // ==========================================
+    //  第 4 步：渲染页面
+    //   根据 todos 数据重新画列表
+    // ==========================================
+
+    function render() {
+      // ── 4a. 按当前过滤器筛选数据 ──
+      // filter 的值是 "all"、"active" 或 "completed"
+      // .filter() 是数组方法，返回符合条件的元素组成的新数组
+      const filtered = todos.filter(function(t) {
+        if (filter === "active")    return !t.done;     // 只返回未完成的
+        if (filter === "completed") return t.done;      // 只返回已完成的
+        return true;                                      // "all" 全部返回
+      });
+
+      // ── 4b. 清空列表，重新生成 ──
+      // innerHTML = "" 清空 ul 里的所有内容
+      list.innerHTML = "";
+
+      // 遍历 filtered 数组，每个任务生成一个 <li>
+      filtered.forEach(function(t) {
+        // document.createElement 创建新元素
+        const li = document.createElement("li");
+        li.className = "todo-item";
+        li.dataset.id = t.id;   // 存 id 方便后续查找
+
+        // --- 复选框 ---
+        const check = document.createElement("span");
+        check.className = "check" + (t.done ? " done" : "");
+        // 点击复选框切换完成状态
+        check.addEventListener("click", function() {
+          toggleTodo(t.id);
+        });
+
+        // --- 任务文字 ---
+        const text = document.createElement("span");
+        text.className = "text" + (t.done ? " done" : "");
+        text.textContent = t.text;
+        // 双击文字进入编辑模式
+        text.addEventListener("dblclick", function() {
+          startEdit(t.id);
+        });
+
+        // --- 删除按钮 ---
+        const del = document.createElement("button");
+        del.className = "delete";
+        del.textContent = "✕";
+        del.addEventListener("click", function() {
+          deleteTodo(t.id);
+        });
+
+        // 把三个子元素装进 li
+        li.appendChild(check);
+        li.appendChild(text);
+        li.appendChild(del);
+
+        // 把 li 添加到列表中
+        list.appendChild(li);
+      });
+
+      // ── 4c. 显示或隐藏空状态 ──
+      // 如果筛选后没有任务，显示"暂无任务"的提示
+      if (filtered.length === 0) {
+        empty.style.display = "block";
+        // 根据不同模式显示不同的提示文字
+        if (filter === "active")        emptyText.textContent = "没有未完成的任务 🎉";
+        else if (filter === "completed") emptyText.textContent = "还没有已完成的任务";
+        else                            emptyText.textContent = "还没有任务，添加一条吧";
+      } else {
+        empty.style.display = "none";
+      }
+
+      // ── 4d. 更新统计 ──
+      const left = todos.filter(function(t) { return !t.done; }).length;
+      countEl.textContent = left + " 项未完成";
+
+      // ── 4e. 控制"清除已完成"按钮的显示 ──
+      // 如果有已完成的任务才显示
+      const hasDone = todos.some(function(t) { return t.done; });
+      clearBtn.style.display = hasDone ? "inline" : "none";
+
+      // ── 4f. 持久化保存 ──
+      save();
+    }
+
+
+    // ==========================================
+    //  第 5 步：增 — 添加新任务
+    // ==========================================
+
+    function addTodo(text) {
+      text = text.trim();  // 去掉首尾空格
+      if (text === "") {
+        alert("请输入任务内容！");
+        return;
+      }
+
+      // 往 todos 数组末尾 push 一个新任务对象
+      // id 用当前时间转成字符串，确保每个 id 不同
+      todos.push({
+        id: Date.now().toString(36),
+        text: text,
+        done: false
+      });
+
+      // 清空输入框，方便输下一个
+      input.value = "";
+      input.focus();   // 输入框保持聚焦
+
+      render();        // 重新画页面
+    }
+
+
+    // ==========================================
+    //  第 6 步：删 — 删除任务
+    // ==========================================
+
+    function deleteTodo(id) {
+      // array.filter 会返回一个新数组，扔掉 id 匹配的那一项
+      todos = todos.filter(function(t) {
+        return t.id !== id;
+      });
+      render();
+    }
+
+
+    // ==========================================
+    //  第 7 步：改 — 切换完成状态
+    // ==========================================
+
+    function toggleTodo(id) {
+      // find 找到 id 匹配的任务
+      const todo = todos.find(function(t) { return t.id === id; });
+      if (todo) {
+        todo.done = !todo.done;  // 取反：true 变 false，false 变 true
+        render();
+      }
+    }
+
+
+    // ==========================================
+    //  第 8 步：改 — 双击编辑文字
+    // ==========================================
+
+    function startEdit(id) {
+      const todo = todos.find(function(t) { return t.id === id; });
+      if (!todo) return;
+
+      // 用浏览器自带的 prompt 弹窗让用户输入新文字
+      // 第一个参数是提示文字，第二个是默认值（当前文字）
+      const newText = prompt("编辑任务", todo.text);
+
+      if (newText !== null) {           // 用户点了"确定"（点取消返回 null）
+        const trimmed = newText.trim();
+        if (trimmed !== "") {
+          todo.text = trimmed;          // 更新数据
+          render();                     // 重新渲染
+        } else {
+          alert("内容不能为空！");
+        }
+      }
+    }
+
+
+    // ==========================================
+    //  第 9 步：查 — 过滤功能
+    // ==========================================
+
+    // 给每个过滤按钮绑定点击事件
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        // 把所有按钮的 active 类去掉
+        filterBtns.forEach(function(b) { b.classList.remove("active"); });
+        // 给当前按钮加上 active（高亮）
+        btn.classList.add("active");
+        // 更新过滤器
+        filter = btn.dataset.filter;
+        render();
+      });
+    });
+
+
+    // ==========================================
+    //  第 10 步：清除已完成
+    // ==========================================
+
+    function clearDone() {
+      // 只保留未完成的（done === false）
+      todos = todos.filter(function(t) { return !t.done; });
+      render();
+    }
+
+
+    // ==========================================
+    //  第 11 步：绑定事件
+    // ==========================================
+
+    // 点击"添加"按钮
+    addBtn.addEventListener("click", function() {
+      addTodo(input.value);
+    });
+
+    // 在输入框里按回车
+    input.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {   // key 是按下哪个键
+        addTodo(input.value);
+      }
+    });
+
+    // 清除已完成
+    clearBtn.addEventListener("click", clearDone);
+
+
+    // ==========================================
+    //  第 12 步：启动！
+    // ==========================================
+
+    // 页面加载后立即渲染一次，把之前保存的数据显示出来
+    render();
+
+    /*
+      ============================================
+      总结 — 你学到什么？
+      ============================================
+
+      1. 数据驱动视图
+         所有操作只修改 todos 数组，然后调用 render() 重新画页面。
+         这叫"数据驱动"——数据变了，界面自动跟着变。
+
+      2. 四个核心操作（增删改查）
+         增 → addTodo()：push 新数据，render
+         删 → deleteTodo()：filter 过滤掉，render
+         改 → toggleTodo() / startEdit()：修改数据，render
+         查 → filter 配合 render 显示不同内容
+
+      3. localStorage 持久化
+         setItem() 存数据，getItem() 取数据。
+         页面关了再打开，数据还在。
+
+      4. 数组方法
+         .filter() 筛选
+         .find()   查找
+         .forEach() 遍历
+         .some()   判断是否有符合条件的
+         .push()   追加
+
+      5. DOM 操作
+         document.getElementById() 找元素
+         document.createElement() 创建元素
+         element.appendChild() 添加子元素
+         element.addEventListener() 绑定事件
+
+      可以自己试试加的改进：
+      - 拖拽排序
+      - 添加截止日期
+      - 分类/标签
+      - 搜索功能
+      ============================================
+    */
+  </script>
+</body>
+</html>
